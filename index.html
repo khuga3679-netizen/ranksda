@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>POSSESSION — Rank Board</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700&family=Noto+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --c-bg:       #07040f;
+  --c-surface:  #0e0818;
+  --c-panel:    #130c20;
+  --c-border:   rgba(180, 120, 255, 0.15);
+  --c-pink:   #ff5fa0;
+  --c-purple: #9b5de5;
+  --c-violet: #6e3fba;
+  --c-gold:   #f0c060;
+  --c-blue:   #5ab4ff;
+  --c-green:  #50d890;
+  --c-red:    #ff5252;
+  --g-brand: linear-gradient(135deg, var(--c-pink), var(--c-purple));
+  --font-display: 'Cinzel Decorative', serif;
+  --font-ui:      'Cinzel', serif;
+  --font-body:    'Noto Sans Thai', sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{
+  min-height:100%;
+  background: var(--c-bg);
+  color:#e8e0f8;
+  font-family: var(--font-body);
+}
+body{
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(110,63,186,0.35) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 80%, rgba(255,95,160,0.1) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(7,4,15,0.5) 0%, rgba(7,4,15,0.95) 100%), var(--c-bg);
+  padding: 24px 16px 60px;
+}
+.wrap{ max-width:760px; margin:0 auto; }
+
+a.back-link{
+  display:inline-flex; align-items:center; gap:6px;
+  color:rgba(255,255,255,.5); text-decoration:none;
+  font:600 .75rem/1 var(--font-ui); letter-spacing:.08em;
+  margin-bottom:18px;
+}
+a.back-link:hover{ color:var(--c-pink); }
+
+h1{
+  font:900 1.6rem/1.2 var(--font-display);
+  background: linear-gradient(90deg,#fff 0%, var(--c-pink) 60%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  letter-spacing:.06em; margin-bottom:6px;
+}
+.sub{ color:rgba(255,255,255,.4); font-size:.8rem; margin-bottom:24px; }
+
+.panel{
+  background: rgba(19,12,32,.7);
+  border:1px solid var(--c-border);
+  border-radius:16px; padding:22px;
+  backdrop-filter: blur(14px);
+  margin-bottom:20px;
+}
+.panel h2{
+  font:700 .9rem/1 var(--font-ui); letter-spacing:.12em; text-transform:uppercase;
+  color: var(--c-gold); margin-bottom:16px;
+}
+
+/* Login tabs */
+.tabs{ display:flex; gap:8px; margin-bottom:18px; }
+.tab{
+  flex:1; padding:10px; text-align:center; cursor:pointer;
+  border:1px solid var(--c-border); border-radius:10px;
+  font:700 .75rem/1 var(--font-ui); letter-spacing:.1em;
+  color:rgba(255,255,255,.5); background:rgba(255,255,255,.02);
+  transition: all .2s;
+}
+.tab.active{
+  background: var(--g-brand); color:#fff; border-color:transparent;
+  box-shadow:0 0 14px rgba(155,93,229,.4);
+}
+
+.field{ margin-bottom:14px; }
+.field label{
+  display:block; font:700 .65rem/1 var(--font-ui); letter-spacing:.12em;
+  text-transform:uppercase; color:rgba(255,255,255,.4); margin-bottom:6px;
+}
+.field input{
+  width:100%; padding:12px 14px; border-radius:10px;
+  border:1px solid var(--c-border); background:rgba(255,255,255,.03);
+  color:#fff; font:500 .9rem/1 var(--font-body); outline:none;
+  transition: border-color .2s;
+}
+.field input:focus{ border-color: var(--c-pink); }
+
+button.btn{
+  width:100%; padding:13px; border:none; border-radius:10px; cursor:pointer;
+  font:700 .8rem/1 var(--font-ui); letter-spacing:.12em; text-transform:uppercase;
+  background: var(--g-brand); color:#fff;
+  box-shadow:0 4px 18px rgba(155,93,229,.35);
+  transition: transform .15s, box-shadow .15s;
+}
+button.btn:hover{ transform: translateY(-1px); box-shadow:0 6px 22px rgba(155,93,229,.5); }
+button.btn:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
+button.btn.secondary{
+  background: rgba(255,255,255,.06); box-shadow:none;
+  border:1px solid var(--c-border);
+}
+button.btn.danger{
+  background: linear-gradient(135deg,#ff5252,#c0392b);
+}
+
+.msg{
+  font:600 .75rem/1.4 var(--font-body); padding:10px 14px; border-radius:10px;
+  margin-bottom:14px; display:none;
+}
+.msg.show{ display:block; }
+.msg.err{ background:rgba(255,82,82,.1); border:1px solid rgba(255,82,82,.3); color:#ff8a8a; }
+.msg.ok{ background:rgba(80,216,144,.1); border:1px solid rgba(80,216,144,.3); color:#7ee8a8; }
+
+/* User bar */
+.userbar{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  flex-wrap:wrap;
+}
+.userbar .who{ font:600 .85rem/1.4 var(--font-body); }
+.userbar .who b{ color: var(--c-gold); }
+.badge-gm{
+  display:inline-block; font:700 .6rem/1 var(--font-ui); letter-spacing:.1em;
+  padding:3px 10px; border-radius:14px; background:var(--g-brand); color:#fff;
+  margin-left:8px; vertical-align:middle;
+}
+.userbar button{ width:auto; padding:8px 18px; }
+
+/* Rank table */
+table{ width:100%; border-collapse:collapse; }
+th,td{
+  text-align:left; padding:10px 8px; font:500 .82rem/1.3 var(--font-body);
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+th{
+  font:700 .62rem/1 var(--font-ui); letter-spacing:.1em; text-transform:uppercase;
+  color:rgba(255,255,255,.4);
+}
+tr.me{ background: rgba(255,95,160,.06); }
+td.rankno{ font:900 1rem/1 var(--font-display); color: var(--c-gold); width:36px; }
+td.points{ text-align:right; font:700 .9rem/1 var(--font-ui); color: var(--c-pink); }
+td input.edit-points{
+  width:70px; padding:6px 8px; border-radius:6px; border:1px solid var(--c-border);
+  background:rgba(255,255,255,.04); color:#fff; font:700 .85rem/1 var(--font-ui); text-align:right;
+}
+td.actions{ white-space:nowrap; }
+td.actions button{
+  width:auto; padding:5px 10px; font-size:.6rem; margin-left:4px; border-radius:6px;
+}
+.empty{ text-align:center; padding:30px 0; color:rgba(255,255,255,.3); font-size:.85rem; }
+
+/* My rank highlight card */
+.my-card{
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  background: rgba(255,255,255,.03); border:1px solid rgba(255,95,160,.2);
+  border-radius:12px; padding:16px 18px; margin-bottom:18px;
+}
+.my-card .label{ font:700 .65rem/1 var(--font-ui); letter-spacing:.12em; color:rgba(255,255,255,.4); text-transform:uppercase; margin-bottom:4px; }
+.my-card .val{ font:900 1.4rem/1 var(--font-display); color:#fff; }
+.my-card .val span{ color:var(--c-gold); }
+
+.hidden{ display:none !important; }
+
+/* spinner */
+.spin{
+  width:24px; height:24px; border-radius:50%;
+  border:3px solid rgba(255,255,255,.15); border-top-color: var(--c-pink);
+  animation: spin 0.8s linear infinite; margin: 30px auto;
+}
+@keyframes spin{ to{ transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html" class="back-link">← กลับหน้าหลัก</a>
+  <h1>RANK BOARD</h1>
+  <div class="sub">POSSESSION — กระดานคะแนนผู้เล่น</div>
+
+  <!-- LOGIN PANEL -->
+  <div class="panel" id="login-panel">
+    <h2>เข้าสู่ระบบ</h2>
+    <div class="tabs">
+      <div class="tab active" data-tab="player">👤 ผู้เล่น</div>
+      <div class="tab" data-tab="gm">🛡 GM</div>
+    </div>
+
+    <div class="msg err" id="login-err"></div>
+
+    <!-- Player login -->
+    <div id="player-form">
+      <div class="field">
+        <label>ชื่อจริง</label>
+        <input type="text" id="p-name" placeholder="กรอกชื่อจริงของคุณ">
+      </div>
+      <div class="field">
+        <label>รหัสนักเรียน (5 ตัว)</label>
+        <input type="text" id="p-code" placeholder="เช่น 12345" maxlength="5" inputmode="numeric">
+      </div>
+      <button class="btn" id="player-login-btn">เข้าสู่ระบบ</button>
+    </div>
+
+    <!-- GM login -->
+    <div id="gm-form" class="hidden">
+      <div class="field">
+        <label>ชื่อ/รหัส GM</label>
+        <input type="text" id="g-name" placeholder="ชื่อหรือรหัสประจำตัว GM">
+      </div>
+      <div class="field">
+        <label>รหัสยืนยัน GM</label>
+        <input type="text" id="g-code" placeholder="กรอกรหัสยืนยัน" maxlength="5" inputmode="numeric">
+      </div>
+      <button class="btn" id="gm-login-btn">เข้าสู่ระบบ GM</button>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div id="loading" class="hidden"><div class="spin"></div></div>
+
+  <!-- MAIN APP (after login) -->
+  <div id="app" class="hidden">
+    <div class="panel">
+      <div class="userbar">
+        <div class="who">สวัสดี, <b id="who-name"></b><span id="who-gm" class="badge-gm hidden">GM</span></div>
+        <button class="btn secondary" id="logout-btn">ออกจากระบบ</button>
+      </div>
+    </div>
+
+    <!-- My rank (player view) -->
+    <div class="my-card hidden" id="my-card">
+      <div>
+        <div class="label">คะแนนของฉัน</div>
+        <div class="val"><span id="my-points">0</span> pts</div>
+      </div>
+      <div>
+        <div class="label">อันดับ</div>
+        <div class="val">#<span id="my-rank">—</span></div>
+      </div>
+    </div>
+
+    <!-- GM add player -->
+    <div class="panel hidden" id="gm-add-panel">
+      <h2>เพิ่มผู้เล่นใหม่ (GM)</h2>
+      <div class="msg ok" id="gm-add-ok"></div>
+      <div class="field">
+        <label>ชื่อจริง</label>
+        <input type="text" id="add-name" placeholder="ชื่อผู้เล่น">
+      </div>
+      <div class="field">
+        <label>รหัสนักเรียน (5 ตัว)</label>
+        <input type="text" id="add-code" placeholder="เช่น 12345" maxlength="5" inputmode="numeric">
+      </div>
+      <button class="btn" id="add-player-btn">เพิ่มผู้เล่น</button>
+    </div>
+
+    <div class="panel">
+      <h2>กระดานคะแนน</h2>
+      <div id="board-empty" class="empty hidden">ยังไม่มีข้อมูลผู้เล่น</div>
+      <table id="board-table" class="hidden">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>ชื่อ</th>
+            <th>รหัส</th>
+            <th style="text-align:right">คะแนน</th>
+            <th class="gm-only hidden"></th>
+          </tr>
+        </thead>
+        <tbody id="board-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+/* ════════════════════════════════════════════
+   FIREBASE CONFIG — ใส่ค่าของโปรเจกต์คุณที่นี่
+════════════════════════════════════════════ */
+const firebaseConfig = {
+  apiKey: "AIzaSyDqPTmjm_Mxw1aV8HmWe2aoN2WfuLDIGAM",
+  authDomain: "possession-25443.firebaseapp.com",
+  projectId: "possession-25443",
+  storageBucket: "possession-25443.firebasestorage.app",
+  messagingSenderId: "224868537777",
+  appId: "1:224868537777:web:98a291ebe199131b8c9990",
+  measurementId: "G-RQ9BGLT29J"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db   = firebase.firestore();
+
+/* GM verification code */
+const GM_CODE = "06570";
+
+/* ── Helpers ── */
+const $ = id => document.getElementById(id);
+function showErr(msg){
+  const e = $("login-err");
+  e.textContent = msg;
+  e.classList.add("show");
+}
+function clearErr(){ $("login-err").classList.remove("show"); }
+
+/* ── Tabs ── */
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    clearErr();
+    if (tab.dataset.tab === "player") {
+      $("player-form").classList.remove("hidden");
+      $("gm-form").classList.add("hidden");
+    } else {
+      $("player-form").classList.add("hidden");
+      $("gm-form").classList.remove("hidden");
+    }
+  });
+});
+
+/* ── Build a fake email for Firebase Auth from name+code ──
+   Firebase Auth ต้องใช้ email/password เราจึงสร้าง email เทียมจากชื่อ+รหัส */
+function slugify(s){
+  return s.trim().toLowerCase()
+    .replace(/[^a-z0-9ก-๙]/gi, "")
+    .replace(/\s+/g, "");
+}
+function makeEmail(name, code){
+  return `${slugify(name)}.${code}@possession.local`;
+}
+function makePassword(code){
+  // รหัสผ่านสร้างจากรหัสนักเรียน (ใช้ภายในระบบเท่านั้น)
+  return `pos-${code}-secure`;
+}
+
+/* ── Player login (sign up if not exists, else sign in) ── */
+$("player-login-btn").addEventListener("click", async () => {
+  clearErr();
+  const name = $("p-name").value.trim();
+  const code = $("p-code").value.trim();
+  if (!name) return showErr("กรุณากรอกชื่อจริง");
+  if (!/^\d{5}$/.test(code)) return showErr("รหัสนักเรียนต้องเป็นตัวเลข 5 ตัว");
+
+  setLoading(true);
+  const email = makeEmail(name, code);
+  const pass  = makePassword(code);
+
+  try {
+    let cred;
+    try {
+      cred = await auth.signInWithEmailAndPassword(email, pass);
+    } catch (err) {
+      if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential" || err.code === "auth/invalid-login-credentials") {
+        cred = await auth.createUserWithEmailAndPassword(email, pass);
+        // create player doc
+        await db.collection("players").doc(cred.user.uid).set({
+          name: name,
+          code: code,
+          points: 0,
+          role: "player",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } else {
+        throw err;
+      }
+    }
+  } catch (err) {
+    setLoading(false);
+    showErr("เข้าสู่ระบบไม่สำเร็จ: " + (err.message || err.code));
+  }
+});
+
+/* ── GM login ── */
+$("gm-login-btn").addEventListener("click", async () => {
+  clearErr();
+  const name = $("g-name").value.trim();
+  const code = $("g-code").value.trim();
+  if (!name) return showErr("กรุณากรอกชื่อ/รหัส GM");
+  if (code !== GM_CODE) return showErr("รหัสยืนยัน GM ไม่ถูกต้อง");
+
+  setLoading(true);
+  const email = makeEmail("gm." + name, GM_CODE);
+  const pass  = makePassword(GM_CODE);
+
+  try {
+    let cred;
+    try {
+      cred = await auth.signInWithEmailAndPassword(email, pass);
+    } catch (err) {
+      if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential" || err.code === "auth/invalid-login-credentials") {
+        cred = await auth.createUserWithEmailAndPassword(email, pass);
+        await db.collection("players").doc(cred.user.uid).set({
+          name: name,
+          code: "GM",
+          points: 0,
+          role: "gm",
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } else {
+        throw err;
+      }
+    }
+  } catch (err) {
+    setLoading(false);
+    showErr("เข้าสู่ระบบไม่สำเร็จ: " + (err.message || err.code));
+  }
+});
+
+/* ── Logout ── */
+$("logout-btn").addEventListener("click", () => auth.signOut());
+
+function setLoading(on){
+  $("loading").classList.toggle("hidden", !on);
+  $("login-panel").classList.toggle("hidden", on);
+}
+
+/* ── Auth state ── */
+let currentUser = null;
+let currentRole = "player";
+let unsubBoard = null;
+
+auth.onAuthStateChanged(async (user) => {
+  setLoading(false);
+  if (!user) {
+    currentUser = null;
+    $("login-panel").classList.remove("hidden");
+    $("app").classList.add("hidden");
+    if (unsubBoard) { unsubBoard(); unsubBoard = null; }
+    return;
+  }
+  currentUser = user;
+  const doc = await db.collection("players").doc(user.uid).get();
+  const data = doc.exists ? doc.data() : { name: "ผู้เล่น", role: "player", points: 0 };
+  currentRole = data.role || "player";
+
+  $("login-panel").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("who-name").textContent = data.name;
+  $("who-gm").classList.toggle("hidden", currentRole !== "gm");
+  $("my-card").classList.toggle("hidden", currentRole === "gm");
+  $("gm-add-panel").classList.toggle("hidden", currentRole !== "gm");
+  document.querySelectorAll(".gm-only").forEach(el => el.classList.toggle("hidden", currentRole !== "gm"));
+
+  listenBoard();
+});
+
+/* ── GM: add player ── */
+$("add-player-btn").addEventListener("click", async () => {
+  const name = $("add-name").value.trim();
+  const code = $("add-code").value.trim();
+  const ok = $("gm-add-ok");
+  ok.classList.remove("show");
+  if (!name) return;
+  if (!/^\d{5}$/.test(code)) { showAddMsg("รหัสนักเรียนต้องเป็นตัวเลข 5 ตัว", false); return; }
+
+  const email = makeEmail(name, code);
+  const pass  = makePassword(code);
+
+  try {
+    // Use a secondary app instance so GM stays logged in
+    const secondary = firebase.apps.find(a => a.name === "secondary") || firebase.initializeApp(firebaseConfig, "secondary");
+    const secAuth = secondary.auth();
+    const cred = await secAuth.createUserWithEmailAndPassword(email, pass);
+    await db.collection("players").doc(cred.user.uid).set({
+      name: name, code: code, points: 0, role: "player",
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    await secAuth.signOut();
+    $("add-name").value = ""; $("add-code").value = "";
+    showAddMsg("เพิ่มผู้เล่น \"" + name + "\" สำเร็จ ✓", true);
+  } catch (err) {
+    showAddMsg("เพิ่มไม่สำเร็จ: " + (err.message || err.code), false);
+  }
+});
+function showAddMsg(msg, ok){
+  const el = $("gm-add-ok");
+  el.textContent = msg;
+  el.classList.remove("err","ok");
+  el.classList.add(ok ? "ok" : "err", "show");
+}
+
+/* ── Live board ── */
+function listenBoard(){
+  if (unsubBoard) unsubBoard();
+  unsubBoard = db.collection("players").orderBy("points", "desc")
+    .onSnapshot(snap => {
+      const rows = [];
+      snap.forEach(doc => rows.push({ id: doc.id, ...doc.data() }));
+      renderBoard(rows);
+    });
+}
+
+function renderBoard(rows){
+  const players = rows.filter(r => r.role !== "gm");
+  const body = $("board-body");
+  const table = $("board-table");
+  const empty = $("board-empty");
+
+  if (players.length === 0) {
+    table.classList.add("hidden");
+    empty.classList.remove("hidden");
+    return;
+  }
+  table.classList.remove("hidden");
+  empty.classList.add("hidden");
+
+  body.innerHTML = players.map((p, i) => {
+    const isMe = currentUser && p.id === currentUser.uid;
+    const gmCell = currentRole === "gm"
+      ? `<td class="actions gm-only">
+           <input type="number" class="edit-points" value="${p.points || 0}" data-id="${p.id}">
+           <button class="btn secondary save-btn" data-id="${p.id}">บันทึก</button>
+         </td>`
+      : `<td class="actions gm-only hidden"></td>`;
+    return `<tr class="${isMe ? "me" : ""}">
+      <td class="rankno">${i+1}</td>
+      <td>${escapeHtml(p.name || "—")}</td>
+      <td>${escapeHtml(p.code || "—")}</td>
+      <td class="points">${p.points || 0}</td>
+      ${gmCell}
+    </tr>`;
+  }).join("");
+
+  document.querySelectorAll(".gm-only").forEach(el => el.classList.toggle("hidden", currentRole !== "gm"));
+
+  // Save handlers (GM only)
+  if (currentRole === "gm") {
+    document.querySelectorAll(".save-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.id;
+        const input = document.querySelector(`.edit-points[data-id="${id}"]`);
+        const val = parseInt(input.value, 10) || 0;
+        await db.collection("players").doc(id).update({ points: val });
+        btn.textContent = "✓";
+        setTimeout(() => btn.textContent = "บันทึก", 1000);
+      });
+    });
+  }
+
+  // My rank
+  if (currentUser) {
+    const idx = players.findIndex(p => p.id === currentUser.uid);
+    if (idx >= 0) {
+      $("my-rank").textContent = idx + 1;
+      $("my-points").textContent = players[idx].points || 0;
+    }
+  }
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+</script>
+</body>
+</html>
