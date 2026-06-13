@@ -183,64 +183,27 @@ td.actions button{
   <h1>RANK BOARD</h1>
   <div class="sub">POSSESSION — กระดานคะแนนผู้เล่น</div>
 
-  <!-- LOGIN PANEL -->
+  <!-- LOGIN PANEL (GM only) -->
   <div class="panel" id="login-panel">
-    <h2>เข้าสู่ระบบ</h2>
-    <div class="tabs">
-      <div class="tab active" data-tab="player">👤 ผู้เล่น</div>
-      <div class="tab" data-tab="gm">🛡 GM</div>
-    </div>
-
+    <h2>เข้าสู่ระบบ GM</h2>
     <div class="msg err" id="login-err"></div>
-
-    <!-- Player login -->
-    <div id="player-form">
-      <div class="field">
-        <label>ชื่อจริง</label>
-        <input type="text" id="p-name" placeholder="กรอกชื่อจริงของคุณ">
-      </div>
-      <div class="field">
-        <label>รหัสนักเรียน (5 ตัว)</label>
-        <input type="text" id="p-code" placeholder="เช่น 12345" maxlength="5" inputmode="numeric">
-      </div>
-      <button class="btn" id="player-login-btn">เข้าสู่ระบบ</button>
-    </div>
-
-    <!-- GM login -->
-    <div id="gm-form" class="hidden">
-      <div class="field">
-        <label>ชื่อ/รหัส GM</label>
-        <input type="text" id="g-name" placeholder="ชื่อหรือรหัสประจำตัว GM">
-      </div>
-      <div class="field">
-        <label>รหัสยืนยัน GM</label>
-        <input type="text" id="g-code" placeholder="กรอกรหัสยืนยัน" maxlength="5" inputmode="numeric">
-      </div>
-      <button class="btn" id="gm-login-btn">เข้าสู่ระบบ GM</button>
-    </div>
+    <p style="font-size:.8rem; color:rgba(255,255,255,.5); margin-bottom:14px;">
+      ผู้เล่นไม่ต้องล็อกอิน — ดูกระดานคะแนนได้เลยด้านล่าง<br>
+      เฉพาะ GM เท่านั้นที่ต้องล็อกอินด้วย Google เพื่อจัดการคะแนน
+    </p>
+    <button class="btn" id="gm-login-btn">🛡 เข้าสู่ระบบ GM ด้วย Google</button>
   </div>
 
   <!-- LOADING -->
   <div id="loading" class="hidden"><div class="spin"></div></div>
 
-  <!-- MAIN APP (after login) -->
-  <div id="app" class="hidden">
-    <div class="panel">
+  <!-- MAIN APP -->
+  <div id="app">
+    <!-- GM bar (shown only when GM logged in) -->
+    <div class="panel hidden" id="gm-bar">
       <div class="userbar">
-        <div class="who">สวัสดี, <b id="who-name"></b><span id="who-gm" class="badge-gm hidden">GM</span></div>
+        <div class="who">GM: <b id="who-name"></b><span class="badge-gm">GM</span></div>
         <button class="btn secondary" id="logout-btn">ออกจากระบบ</button>
-      </div>
-    </div>
-
-    <!-- My rank (player view) -->
-    <div class="my-card hidden" id="my-card">
-      <div>
-        <div class="label">คะแนนของฉัน</div>
-        <div class="val"><span id="my-points">0</span> pts</div>
-      </div>
-      <div>
-        <div class="label">อันดับ</div>
-        <div class="val">#<span id="my-rank">—</span></div>
       </div>
     </div>
 
@@ -300,8 +263,9 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db   = firebase.firestore();
 
-/* GM verification code */
-const GM_CODE = "06570";
+
+/* GM allowed email */
+const GM_EMAIL = "phuga3961@gmail.com";
 
 /* ── Helpers ── */
 const $ = id => document.getElementById(id);
@@ -311,104 +275,23 @@ function showErr(msg){
   e.classList.add("show");
 }
 function clearErr(){ $("login-err").classList.remove("show"); }
-
-/* ── Tabs ── */
-document.querySelectorAll(".tab").forEach(tab => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-    tab.classList.add("active");
-    clearErr();
-    if (tab.dataset.tab === "player") {
-      $("player-form").classList.remove("hidden");
-      $("gm-form").classList.add("hidden");
-    } else {
-      $("player-form").classList.add("hidden");
-      $("gm-form").classList.remove("hidden");
-    }
-  });
-});
-
-/* ── Build a fake email for Firebase Auth from name+code ──
-   Firebase Auth ต้องใช้ email/password เราจึงสร้าง email เทียมจากชื่อ+รหัส */
-function slugify(s){
-  return s.trim().toLowerCase()
-    .replace(/[^a-z0-9ก-๙]/gi, "")
-    .replace(/\s+/g, "");
-}
-function makeEmail(name, code){
-  return `${slugify(name)}.${code}@possession.local`;
-}
-function makePassword(code){
-  // รหัสผ่านสร้างจากรหัสนักเรียน (ใช้ภายในระบบเท่านั้น)
-  return `pos-${code}-secure`;
+function setLoading(on){ $("loading").classList.toggle("hidden", !on); }
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 
-/* ── Player login (sign up if not exists, else sign in) ── */
-$("player-login-btn").addEventListener("click", async () => {
-  clearErr();
-  const name = $("p-name").value.trim();
-  const code = $("p-code").value.trim();
-  if (!name) return showErr("กรุณากรอกชื่อจริง");
-  if (!/^\d{5}$/.test(code)) return showErr("รหัสนักเรียนต้องเป็นตัวเลข 5 ตัว");
-
-  setLoading(true);
-  const email = makeEmail(name, code);
-  const pass  = makePassword(code);
-
-  try {
-    let cred;
-    try {
-      cred = await auth.signInWithEmailAndPassword(email, pass);
-    } catch (err) {
-      if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential" || err.code === "auth/invalid-login-credentials") {
-        cred = await auth.createUserWithEmailAndPassword(email, pass);
-        // create player doc
-        await db.collection("players").doc(cred.user.uid).set({
-          name: name,
-          code: code,
-          points: 0,
-          role: "player",
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-      } else {
-        throw err;
-      }
-    }
-  } catch (err) {
-    setLoading(false);
-    showErr("เข้าสู่ระบบไม่สำเร็จ: " + (err.message || err.code));
-  }
-});
-
-/* ── GM login ── */
+/* ── GM Login via Google ── */
 $("gm-login-btn").addEventListener("click", async () => {
   clearErr();
-  const name = $("g-name").value.trim();
-  const code = $("g-code").value.trim();
-  if (!name) return showErr("กรุณากรอกชื่อ/รหัส GM");
-  if (code !== GM_CODE) return showErr("รหัสยืนยัน GM ไม่ถูกต้อง");
-
   setLoading(true);
-  const email = makeEmail("gm." + name, GM_CODE);
-  const pass  = makePassword(GM_CODE);
-
   try {
-    let cred;
-    try {
-      cred = await auth.signInWithEmailAndPassword(email, pass);
-    } catch (err) {
-      if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential" || err.code === "auth/invalid-login-credentials") {
-        cred = await auth.createUserWithEmailAndPassword(email, pass);
-        await db.collection("players").doc(cred.user.uid).set({
-          name: name,
-          code: "GM",
-          points: 0,
-          role: "gm",
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
-      } else {
-        throw err;
-      }
+    const provider = new firebase.auth.GoogleAuthProvider();
+    const cred = await auth.signInWithPopup(provider);
+    if (cred.user.email !== GM_EMAIL) {
+      await auth.signOut();
+      setLoading(false);
+      showErr("บัญชีนี้ไม่ได้รับอนุญาตให้เป็น GM");
+      return;
     }
   } catch (err) {
     setLoading(false);
@@ -419,39 +302,31 @@ $("gm-login-btn").addEventListener("click", async () => {
 /* ── Logout ── */
 $("logout-btn").addEventListener("click", () => auth.signOut());
 
-function setLoading(on){
-  $("loading").classList.toggle("hidden", !on);
-  $("login-panel").classList.toggle("hidden", on);
-}
-
 /* ── Auth state ── */
 let currentUser = null;
-let currentRole = "player";
+let isGM = false;
 let unsubBoard = null;
 
 auth.onAuthStateChanged(async (user) => {
   setLoading(false);
-  if (!user) {
+  if (!user || user.email !== GM_EMAIL) {
     currentUser = null;
+    isGM = false;
     $("login-panel").classList.remove("hidden");
-    $("app").classList.add("hidden");
-    if (unsubBoard) { unsubBoard(); unsubBoard = null; }
+    $("gm-bar").classList.add("hidden");
+    $("gm-add-panel").classList.add("hidden");
+    document.querySelectorAll(".gm-only").forEach(el => el.classList.add("hidden"));
+    if (!unsubBoard) listenBoard(); // board still listens for everyone
     return;
   }
   currentUser = user;
-  const doc = await db.collection("players").doc(user.uid).get();
-  const data = doc.exists ? doc.data() : { name: "ผู้เล่น", role: "player", points: 0 };
-  currentRole = data.role || "player";
-
+  isGM = true;
   $("login-panel").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("who-name").textContent = data.name;
-  $("who-gm").classList.toggle("hidden", currentRole !== "gm");
-  $("my-card").classList.toggle("hidden", currentRole === "gm");
-  $("gm-add-panel").classList.toggle("hidden", currentRole !== "gm");
-  document.querySelectorAll(".gm-only").forEach(el => el.classList.toggle("hidden", currentRole !== "gm"));
-
-  listenBoard();
+  $("gm-bar").classList.remove("hidden");
+  $("gm-add-panel").classList.remove("hidden");
+  $("who-name").textContent = user.displayName || user.email;
+  document.querySelectorAll(".gm-only").forEach(el => el.classList.remove("hidden"));
+  renderBoard(lastRows);
 });
 
 /* ── GM: add player ── */
@@ -463,19 +338,11 @@ $("add-player-btn").addEventListener("click", async () => {
   if (!name) return;
   if (!/^\d{5}$/.test(code)) { showAddMsg("รหัสนักเรียนต้องเป็นตัวเลข 5 ตัว", false); return; }
 
-  const email = makeEmail(name, code);
-  const pass  = makePassword(code);
-
   try {
-    // Use a secondary app instance so GM stays logged in
-    const secondary = firebase.apps.find(a => a.name === "secondary") || firebase.initializeApp(firebaseConfig, "secondary");
-    const secAuth = secondary.auth();
-    const cred = await secAuth.createUserWithEmailAndPassword(email, pass);
-    await db.collection("players").doc(cred.user.uid).set({
+    await db.collection("players").add({
       name: name, code: code, points: 0, role: "player",
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-    await secAuth.signOut();
     $("add-name").value = ""; $("add-code").value = "";
     showAddMsg("เพิ่มผู้เล่น \"" + name + "\" สำเร็จ ✓", true);
   } catch (err) {
@@ -489,16 +356,18 @@ function showAddMsg(msg, ok){
   el.classList.add(ok ? "ok" : "err", "show");
 }
 
-/* ── Live board ── */
+/* ── Live board (public, no login required) ── */
+let lastRows = [];
 function listenBoard(){
-  if (unsubBoard) unsubBoard();
   unsubBoard = db.collection("players").orderBy("points", "desc")
     .onSnapshot(snap => {
       const rows = [];
       snap.forEach(doc => rows.push({ id: doc.id, ...doc.data() }));
+      lastRows = rows;
       renderBoard(rows);
     });
 }
+listenBoard();
 
 function renderBoard(rows){
   const players = rows.filter(r => r.role !== "gm");
@@ -515,14 +384,13 @@ function renderBoard(rows){
   empty.classList.add("hidden");
 
   body.innerHTML = players.map((p, i) => {
-    const isMe = currentUser && p.id === currentUser.uid;
-    const gmCell = currentRole === "gm"
+    const gmCell = isGM
       ? `<td class="actions gm-only">
            <input type="number" class="edit-points" value="${p.points || 0}" data-id="${p.id}">
            <button class="btn secondary save-btn" data-id="${p.id}">บันทึก</button>
          </td>`
       : `<td class="actions gm-only hidden"></td>`;
-    return `<tr class="${isMe ? "me" : ""}">
+    return `<tr>
       <td class="rankno">${i+1}</td>
       <td>${escapeHtml(p.name || "—")}</td>
       <td>${escapeHtml(p.code || "—")}</td>
@@ -531,10 +399,9 @@ function renderBoard(rows){
     </tr>`;
   }).join("");
 
-  document.querySelectorAll(".gm-only").forEach(el => el.classList.toggle("hidden", currentRole !== "gm"));
+  document.querySelectorAll(".gm-only").forEach(el => el.classList.toggle("hidden", !isGM));
 
-  // Save handlers (GM only)
-  if (currentRole === "gm") {
+  if (isGM) {
     document.querySelectorAll(".save-btn").forEach(btn => {
       btn.addEventListener("click", async () => {
         const id = btn.dataset.id;
@@ -546,19 +413,6 @@ function renderBoard(rows){
       });
     });
   }
-
-  // My rank
-  if (currentUser) {
-    const idx = players.findIndex(p => p.id === currentUser.uid);
-    if (idx >= 0) {
-      $("my-rank").textContent = idx + 1;
-      $("my-points").textContent = players[idx].points || 0;
-    }
-  }
-}
-
-function escapeHtml(s){
-  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 </script>
 </body>
